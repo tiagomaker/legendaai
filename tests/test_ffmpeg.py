@@ -7,13 +7,15 @@ from pathlib import Path
 
 import pytest
 
-from legendaai.errors import FFmpegNotFoundError, InputError
+from legendaai.errors import FFmpegError, FFmpegNotFoundError, InputError
 from legendaai.ffmpeg import (
     MediaInfo,
     build_burn_command,
     burn_subtitles,
     check_filter_name,
     find_binary,
+    has_subtitles_filter,
+    lists_subtitles_filter,
     parse_probe,
     probe,
 )
@@ -23,6 +25,48 @@ from legendaai.writers.ass import render_ass
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 needs_ffmpeg = pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg/ffprobe not installed")
+needs_libass = pytest.mark.skipif(
+    not HAS_FFMPEG or not has_subtitles_filter(shutil.which("ffmpeg") or "ffmpeg"),
+    reason="ffmpeg built without libass (no subtitles filter)",
+)
+
+FILTERS_WITH_LIBASS = """Filters:
+  T.. = Timeline support
+ ... ass               V->V       Render ASS subtitles onto input video using the libass library.
+ ... subtitles         V->V       Render text subtitles onto input video using the libass library.
+"""
+FILTERS_WITHOUT_LIBASS = """Filters:
+ ... scale             V->V       Scale the input video size and/or convert the image format.
+ ... dvdsub_subtitles  V->V       Not the real thing.
+"""
+
+
+def test_lists_subtitles_filter() -> None:
+    assert lists_subtitles_filter(FILTERS_WITH_LIBASS)
+    assert not lists_subtitles_filter(FILTERS_WITHOUT_LIBASS)
+    assert not lists_subtitles_filter("")
+
+
+def test_has_subtitles_filter_missing_binary(tmp_path: Path) -> None:
+    assert not has_subtitles_filter(str(tmp_path / "no-such-ffmpeg"))
+
+
+def test_burn_without_libass_explains(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    fake = tmp_path / "ffmpeg"
+    fake.write_text("", "utf-8")
+    monkeypatch.setenv("LEGENDAAI_FFMPEG", str(fake))
+    monkeypatch.setattr("legendaai.ffmpeg.has_subtitles_filter", lambda _ffmpeg: False)
+    info = MediaInfo(
+        path=tmp_path / "in.mp4",
+        width=1080,
+        height=1920,
+        duration=1.0,
+        has_video=True,
+        has_audio=False,
+    )
+    with pytest.raises(FFmpegError, match="libass"):
+        burn_subtitles(info.path, "", tmp_path / "out.mp4", info=info)
+    assert not (tmp_path / "out.mp4").exists()
 
 
 def test_find_binary_env_override(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -130,7 +174,7 @@ def test_probe_missing_file(tmp_path: Path) -> None:
         probe(tmp_path / "nope.mp4")
 
 
-@needs_ffmpeg
+@needs_libass
 def test_burn_real_video_with_hostile_path(tmp_path: Path) -> None:
     # ":" is not allowed in Windows file names; everything else is still hostile to the
     # filter-graph parser on every platform.

@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,31 @@ def find_binary(name: str) -> str:
     if not found:
         raise FFmpegNotFoundError(name)
     return found
+
+
+_SUBTITLES_FILTER = re.compile(r"^\s*\S+\s+subtitles\s", re.MULTILINE)
+
+
+def lists_subtitles_filter(filters_output: str) -> bool:
+    """Whether ``ffmpeg -filters`` output includes the libass-backed ``subtitles`` filter."""
+    return _SUBTITLES_FILTER.search(filters_output) is not None
+
+
+@lru_cache(maxsize=8)
+def has_subtitles_filter(ffmpeg: str) -> bool:
+    """Whether this ffmpeg build can burn captions (some builds ship without libass)."""
+    try:
+        proc = subprocess.run(
+            [ffmpeg, "-hide_banner", "-filters"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError:
+        return False
+    return lists_subtitles_filter(proc.stdout)
 
 
 @dataclass(frozen=True)
@@ -206,6 +232,11 @@ def burn_subtitles(
     if not info.has_video:
         raise InputError(f"{source} has no video stream to burn captions into")
     ffmpeg = find_binary("ffmpeg")
+    if not has_subtitles_filter(ffmpeg):
+        raise FFmpegError(
+            f"{ffmpeg} was built without libass (no 'subtitles' filter), so it cannot burn "
+            "captions; install a full ffmpeg build or point LEGENDAAI_FFMPEG at one"
+        )
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="legendaai-") as tmp:
         tmp_dir = Path(tmp)

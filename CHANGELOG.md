@@ -31,6 +31,7 @@ First public release.
   untouched, and burns from a private working directory so the filter graph only sees plain
   relative names (any path works, on Windows too, with ffmpeg 6–8).
   Audio-only inputs produce subtitle files.
+  ffmpeg builds without libass are detected up front with an actionable error.
 - `legendaai mcp`: an MCP server over stdio with the `caption`, `transcribe`, `render` and
   `list_presets` tools.
 - `--json` machine-readable summaries, and a progress bar for transcription.

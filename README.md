@@ -51,8 +51,8 @@ someone's cloud, or break lines in awkward places. legendaai is a small, scripta
 
 ## Install
 
-You need **Python 3.10+** and **ffmpeg** built with libass (any ffmpeg from your package manager
-qualifies).
+You need **Python 3.10+** and **ffmpeg** built with libass (most package-manager builds qualify; on
+macOS use `brew install ffmpeg-full`, since Homebrew's default `ffmpeg` bottle lacks it).
 
 ```bash
 # recommended: isolated install from GitHub
