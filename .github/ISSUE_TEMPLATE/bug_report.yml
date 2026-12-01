@@ -1,0 +1,47 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! English or Portuguese is fine.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you run, what did you expect, and what did you get instead?
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The exact command, plus the full output with `--verbose` if possible.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: legendaai version
+      placeholder: "legendaai --version"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Linux, macOS, Windows, WSL, Other]
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Python, ffmpeg and device
+      placeholder: "Python 3.12, ffmpeg 7.1, CUDA (RTX 3060) / CPU"
+  - type: textarea
+    id: media
+    attributes:
+      label: Media details
+      description: Container, codecs, resolution and duration (the `ffprobe` output helps). Please don't attach private footage.

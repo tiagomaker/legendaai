@@ -1,0 +1,26 @@
+description = "Landscape 16:9: two balanced lines, subtle active-word highlight"
+aspect = "16:9"
+
+[style]
+font = "Roboto"
+bold = true
+font_size = 0.058
+primary_color = "#FFFFFF"
+highlight_color = "#4FC3F7"
+outline_color = "#000000"
+outline = 0.004
+shadow = 0.002
+alignment = "bottom"
+margin_v = 0.07
+margin_h = 0.10
+casing = "none"
+highlight = "color"
+pop_scale = 1.0
+strip_punctuation = false
+
+[layout]
+max_chars = 42
+max_lines = 2
+max_duration = 5.0
+pause_threshold = 0.8
+linger = 0.4

@@ -1,0 +1,62 @@
+# Built-in profanity list used by --censor (pt-BR + en).
+# One word per line; matching ignores case, accents and surrounding punctuation.
+# Extend it with --censor-list my-words.txt
+# --- pt-BR ---
+porra
+caralho
+merda
+bosta
+puta
+puto
+putaria
+foda
+foder
+fodase
+foda-se
+fodido
+cacete
+buceta
+boceta
+cu
+cuzao
+arrombado
+arrombada
+viado
+vagabunda
+vagabundo
+desgraca
+desgracado
+desgracada
+filhodaputa
+fdp
+pqp
+vtnc
+vsf
+krl
+otario
+babaca
+piroca
+xoxota
+punheta
+# --- en ---
+fuck
+fucking
+fucked
+fucker
+motherfucker
+shit
+shitty
+bullshit
+bitch
+asshole
+bastard
+dick
+dickhead
+cunt
+pussy
+cock
+wanker
+twat
+slut
+whore
+goddamn

@@ -1,0 +1,26 @@
+description = "Bold uppercase, one short line, active word in yellow with a pop (Shorts/Reels/TikTok)"
+aspect = "9:16"
+
+[style]
+font = "Montserrat"
+bold = true
+font_size = 0.068
+primary_color = "#FFFFFF"
+highlight_color = "#FFD60A"
+outline_color = "#000000"
+outline = 0.0055
+shadow = 0.0025
+alignment = "bottom"
+margin_v = 0.30
+casing = "upper"
+highlight = "color"
+pop_scale = 1.12
+strip_punctuation = true
+
+[layout]
+max_chars = 16
+max_lines = 2
+max_words = 4
+max_duration = 2.2
+pause_threshold = 0.5
+linger = 0.2

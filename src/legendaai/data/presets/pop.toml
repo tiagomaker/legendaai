@@ -1,0 +1,27 @@
+description = "One giant word at a time, bouncing in at the center of the screen"
+aspect = "9:16"
+
+[style]
+font = "Montserrat"
+bold = true
+font_size = 0.095
+primary_color = "#FFFFFF"
+highlight_color = "#FFFFFF"
+outline_color = "#000000"
+outline = 0.008
+shadow = 0.004
+alignment = "middle"
+margin_v = 0.0
+casing = "upper"
+highlight = "word"
+pop_scale = 1.3
+pop_ms = 140
+strip_punctuation = true
+
+[layout]
+max_chars = 14
+max_lines = 1
+max_words = 3
+max_duration = 1.6
+pause_threshold = 0.4
+linger = 0.15

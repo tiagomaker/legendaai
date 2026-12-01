@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-01
+
+First public release.
+
+### Added
+
+- `legendaai caption`: transcribe a video or audio file and burn the captions in, or write
+  `.ass` / `.srt` / `.vtt` / `.json`, in one pass with any number of `-o` outputs.
+- `legendaai transcribe` and `legendaai render`: a two-step workflow around an editable
+  word-level `words.json`. Rendering needs no model and finishes in milliseconds.
+- `legendaai presets`: five built-in presets (`shorts`, `karaoke`, `pop`, `minimal`,
+  `youtube`), TOML preset files, `--style-file` and `-s key=value` overrides.
+- Word-level highlight modes: color change, karaoke fill (`\kf`), one-word-at-a-time and none,
+  plus an optional "pop" scale animation on the active word.
+- Smart segmentation: cues break at pauses and sentence ends and respect character, word,
+  line and duration limits, with balanced, bottom-heavy line breaks.
+- Glossary replacement that ignores case and accents and handles multi-word phrases. The
+  glossary terms are also passed to Whisper as hotwords.
+- Profanity masking (`--censor`) with built-in English and Portuguese word lists.
+- Automatic device selection: CUDA with `large-v3-turbo`/float16, or CPU with `small`/int8.
+  If CUDA fails at runtime, the run falls back to CPU.
+- ffmpeg integration: respects rotation metadata, ignores cover-art streams, copies AAC audio
+  untouched, and burns from a temporary directory so the paths in the filter graph work on
+  Windows too. Audio-only inputs produce subtitle files.
+- `legendaai mcp`: an MCP server over stdio with the `caption`, `transcribe`, `render` and
+  `list_presets` tools.
+- `--json` machine-readable summaries, and a progress bar for transcription.
+
+[Unreleased]: https://github.com/tiagomaker/legendaai/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/tiagomaker/legendaai/releases/tag/v0.1.0

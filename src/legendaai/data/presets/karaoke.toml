@@ -1,0 +1,24 @@
+description = "Two-line karaoke: words fill with color as they are spoken"
+aspect = "9:16"
+
+[style]
+font = "Montserrat"
+bold = true
+font_size = 0.052
+primary_color = "#FFFFFF"
+highlight_color = "#3DDC97"
+outline_color = "#0B0B0B"
+outline = 0.0045
+shadow = 0.0
+alignment = "bottom"
+margin_v = 0.22
+casing = "none"
+highlight = "fill"
+strip_punctuation = false
+
+[layout]
+max_chars = 24
+max_lines = 2
+max_duration = 4.0
+pause_threshold = 0.7
+linger = 0.35
