@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -131,7 +132,12 @@ def test_probe_missing_file(tmp_path: Path) -> None:
 
 @needs_ffmpeg
 def test_burn_real_video_with_hostile_path(tmp_path: Path) -> None:
-    folder = tmp_path / "pasta com espaço, [colchetes] 'aspas'; dois:pontos"
+    # ":" is not allowed in Windows file names; everything else is still hostile to the
+    # filter-graph parser on every platform.
+    name = "pasta com espaço, [colchetes] 'aspas'; vírgula"
+    if sys.platform != "win32":
+        name += "; dois:pontos"
+    folder = tmp_path / name
     folder.mkdir()
     source = folder / "entrada.mp4"
     subprocess.run(
