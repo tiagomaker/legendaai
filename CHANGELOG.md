@@ -28,8 +28,9 @@ First public release.
 - Automatic device selection: CUDA with `large-v3-turbo`/float16, or CPU with `small`/int8.
   If CUDA fails at runtime, the run falls back to CPU.
 - ffmpeg integration: respects rotation metadata, ignores cover-art streams, copies AAC audio
-  untouched, and burns from a temporary directory so the paths in the filter graph work on
-  Windows too. Audio-only inputs produce subtitle files.
+  untouched, and burns from a private working directory so the filter graph only sees plain
+  relative names (any path works, on Windows too, with ffmpeg 6–8).
+  Audio-only inputs produce subtitle files.
 - `legendaai mcp`: an MCP server over stdio with the `caption`, `transcribe`, `render` and
   `list_presets` tools.
 - `--json` machine-readable summaries, and a progress bar for transcription.

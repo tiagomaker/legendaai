@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -119,20 +120,19 @@ def probe(path: Path) -> MediaInfo:
     return parse_probe(path, data)
 
 
-def escape_filter_value(value: str) -> str:
-    """Escape a value for use inside an ffmpeg filtergraph option.
+_SAFE_FILTER_NAME = re.compile(r"[A-Za-z0-9._-]+")
 
-    Two levels apply: the filter's option parser (quoting with ``'``) and then the
-    filtergraph parser (``\\ ' [ ] , ;`` are special). See
-    https://ffmpeg.org/ffmpeg-filters.html#Notes-on-filtergraph-escaping
+
+def check_filter_name(name: str) -> str:
+    """Return ``name`` if it can go into a filtergraph verbatim, else raise ``ValueError``.
+
+    ffmpeg's filtergraph quoting rules differ between releases (ffmpeg 6 accepts
+    ``\\'name\\'``, ffmpeg 8 rejects it), so instead of escaping user paths we only ever
+    hand the filter plain relative names inside a private working directory.
     """
-    level1 = "'" + value.replace("'", "'\\''") + "'"
-    out = []
-    for ch in level1:
-        if ch in "\\'[],;":
-            out.append("\\")
-        out.append(ch)
-    return "".join(out)
+    if not _SAFE_FILTER_NAME.fullmatch(name):
+        raise ValueError(f"unsafe name for an ffmpeg filtergraph: {name!r}")
+    return name
 
 
 def build_burn_command(
@@ -142,13 +142,14 @@ def build_burn_command(
     *,
     ass_name: str,
     info: MediaInfo,
-    fonts_dir: Path | None = None,
+    fonts_name: str | None = None,
     crf: int = 20,
     preset: str = "medium",
 ) -> list[str]:
-    vf = f"subtitles={escape_filter_value(ass_name)}"
-    if fonts_dir is not None:
-        vf += f":fontsdir={escape_filter_value(str(fonts_dir.resolve()))}"
+    """Build the ffmpeg argv; ``ass_name``/``fonts_name`` are relative to its cwd."""
+    vf = f"subtitles=filename={check_filter_name(ass_name)}"
+    if fonts_name is not None:
+        vf += f":fontsdir={check_filter_name(fonts_name)}"
     suffix = output.suffix.lower()
     webm = suffix == ".webm"
     if webm:
@@ -196,9 +197,10 @@ def burn_subtitles(
 ) -> Path:
     """Render ``ass_text`` onto ``source`` and write ``output`` (audio is preserved).
 
-    The ``.ass`` file is written to a temporary directory used as ffmpeg's working
-    directory, so the subtitles filter only ever sees a plain relative file name —
-    no escaping pitfalls with spaces, colons or Windows drive letters.
+    The ``.ass`` file (and a copy of ``fonts_dir``, if given) is placed in a temporary
+    directory used as ffmpeg's working directory, so the subtitles filter only ever
+    sees plain relative names: no escaping pitfalls with spaces, quotes, colons or
+    Windows drive letters, and no dependence on ffmpeg's version-specific quoting.
     """
     info = info or probe(source)
     if not info.has_video:
@@ -208,13 +210,19 @@ def burn_subtitles(
     with tempfile.TemporaryDirectory(prefix="legendaai-") as tmp:
         tmp_dir = Path(tmp)
         (tmp_dir / "captions.ass").write_text(ass_text, "utf-8")
+        fonts_name = None
+        if fonts_dir is not None:
+            if not fonts_dir.is_dir():
+                raise InputError(f"fonts directory not found: {fonts_dir}")
+            shutil.copytree(fonts_dir, tmp_dir / "fonts")
+            fonts_name = "fonts"
         cmd = build_burn_command(
             ffmpeg,
             source,
             output,
             ass_name="captions.ass",
             info=info,
-            fonts_dir=fonts_dir,
+            fonts_name=fonts_name,
             crf=crf,
         )
         stderr_path = tmp_dir / "ffmpeg.log"

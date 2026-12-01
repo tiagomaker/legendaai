@@ -12,7 +12,7 @@ from legendaai.ffmpeg import (
     MediaInfo,
     build_burn_command,
     burn_subtitles,
-    escape_filter_value,
+    check_filter_name,
     find_binary,
     parse_probe,
     probe,
@@ -71,11 +71,11 @@ def test_parse_probe_audio_only() -> None:
     assert info.duration == pytest.approx(3)
 
 
-def test_escape_filter_value() -> None:
-    assert escape_filter_value("captions.ass") == "\\'captions.ass\\'"
-    escaped = escape_filter_value("C:/a b/[x],y;z")
-    for ch in "[],;":
-        assert f"\\{ch}" in escaped
+def test_check_filter_name() -> None:
+    assert check_filter_name("captions.ass") == "captions.ass"
+    for bad in ["C:/fonts", "a b", "x'y", "[x]", "a,b", "a;b", "a:b", "", "../up"]:
+        with pytest.raises(ValueError):
+            check_filter_name(bad)
 
 
 def _info(**kw: object) -> MediaInfo:
@@ -99,7 +99,7 @@ def test_build_burn_command_mp4() -> None:
     assert cmd[cmd.index("-c:v") + 1] == "libx264"
     assert cmd[cmd.index("-c:a") + 1] == "copy"
     assert "+faststart" in cmd
-    assert cmd[cmd.index("-vf") + 1].startswith("subtitles=")
+    assert cmd[cmd.index("-vf") + 1] == "subtitles=filename=captions.ass"
 
 
 def test_build_burn_command_webm_and_reencode(tmp_path: Path) -> None:
@@ -109,11 +109,11 @@ def test_build_burn_command_webm_and_reencode(tmp_path: Path) -> None:
         Path("out.webm"),
         ass_name="captions.ass",
         info=_info(audio_codec="pcm_s16le"),
-        fonts_dir=tmp_path,
+        fonts_name="fonts",
     )
     assert cmd[cmd.index("-c:v") + 1] == "libvpx-vp9"
     assert cmd[cmd.index("-c:a") + 1] == "libopus"
-    assert ":fontsdir=" in cmd[cmd.index("-vf") + 1]
+    assert cmd[cmd.index("-vf") + 1] == "subtitles=filename=captions.ass:fontsdir=fonts"
     assert "+faststart" not in cmd
     mkv = build_burn_command(
         "ffmpeg",
@@ -169,9 +169,16 @@ def test_burn_real_video_with_hostile_path(tmp_path: Path) -> None:
     assert info.size == (180, 320) and info.has_audio
     cue = Cue(lines=((Word("oi", 0.1, 0.5), Word("gente", 0.5, 1.0)),), start=0.1, end=1.1)
     ass = render_ass([cue], resolve_preset("shorts"), size=info.size)
+    fonts = folder / "minhas fontes"
+    fonts.mkdir()
     seen: list[float] = []
     out = burn_subtitles(
-        source, ass, folder / "saída final.mp4", info=info, on_progress=seen.append
+        source,
+        ass,
+        folder / "saída final.mp4",
+        info=info,
+        fonts_dir=fonts,
+        on_progress=seen.append,
     )
     result = probe(out)
     assert result.has_video and result.has_audio
