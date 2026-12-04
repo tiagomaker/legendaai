@@ -182,6 +182,9 @@ def build_burn_command(
         video_args = ["-c:v", "libvpx-vp9", "-crf", str(crf + 12), "-b:v", "0"]
     else:
         video_args = ["-c:v", "libx264", "-preset", preset, "-crf", str(crf)]
+        if (info.width or 0) % 2 or (info.height or 0) % 2:
+            # libx264 with yuv420p rejects odd sizes: pad one pixel instead of failing.
+            vf += ",pad=ceil(iw/2)*2:ceil(ih/2)*2"
     cmd = [
         ffmpeg,
         "-hide_banner",

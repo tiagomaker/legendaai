@@ -73,6 +73,9 @@ class Style:
         _check_choice("style.alignment", self.alignment, ALIGNMENTS)
         _check_choice("style.border_style", self.border_style, BORDER_STYLES)
         _check_choice("style.casing", self.casing, CASINGS)
+        if "," in self.font:
+            # ASS style lines are comma-separated and have no escaping.
+            raise PresetError(f"style.font: {self.font!r} must be one font family, without commas")
         if not 0 < self.font_size < 0.5:
             raise PresetError("style.font_size is a fraction of the video height (0 < x < 0.5)")
         for name in ("outline", "shadow", "margin_v", "margin_h"):
@@ -194,13 +197,15 @@ def builtin_names() -> list[str]:
 def load_preset(name_or_path: str | Path) -> Preset:
     """Load a built-in preset by name, or any preset TOML file by path."""
     path = Path(name_or_path)
-    if path.suffix.lower() == ".toml" or path.exists():
+    name = str(name_or_path)
+    # A built-in name wins over a file or folder of the same name in the working
+    # directory (a `shorts/` or `youtube/` folder is common next to the clips).
+    if path.suffix.lower() == ".toml" or (name not in builtin_names() and path.is_file()):
         try:
             text = path.read_text("utf-8")
         except FileNotFoundError as exc:
             raise PresetError(f"preset file not found: {path}") from exc
         return merge(Preset(name=path.stem), _parse_toml(text, str(path)))
-    name = str(name_or_path)
     if name not in builtin_names():
         raise PresetError(
             f"unknown preset {name!r}. Available: {', '.join(builtin_names())} "

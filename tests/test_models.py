@@ -64,6 +64,10 @@ def test_load_errors(tmp_path: Path) -> None:
     arr.write_text("[]", "utf-8")
     with pytest.raises(InputError):
         Transcript.load(arr)
+    video = tmp_path / "clip.mp4"  # e.g. `render clip.mp4` instead of `render clip.words.json`
+    video.write_bytes(b"\x00\x00\x00\x18ftypmp42\xde\xad\xbe\xef")
+    with pytest.raises(InputError, match=r"words\.json"):
+        Transcript.load(video)
 
 
 def test_cue_text_and_words() -> None:

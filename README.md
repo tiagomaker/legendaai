@@ -71,8 +71,11 @@ pip install https://github.com/tiagomaker/legendaai/releases/download/v0.1.0/leg
 | OS | Command |
 | --- | --- |
 | Ubuntu / Debian / WSL | `sudo apt install ffmpeg` |
-| macOS | `brew install ffmpeg` |
+| macOS | `brew install ffmpeg-full` |
 | Windows | `winget install Gyan.FFmpeg` |
+
+`ffmpeg-full` is keg-only, so Homebrew does not put it on your `PATH`. Add it yourself (in
+`~/.zshrc` to keep it): `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"`.
 
 A different binary can be used with `LEGENDAAI_FFMPEG=/path/to/ffmpeg` (and `LEGENDAAI_FFPROBE`).
 </details>
@@ -129,7 +132,8 @@ legendaai render clip.words.json --video clip.mp4 -o clip.final.mp4 -p pop
 | `.vtt` | WebVTT with `<00:00:01.200>` karaoke timestamps per word. |
 | `.json` | The word-level transcript (the input for `render`). |
 
-Run `legendaai <command> --help` for every option. `--json` prints a machine-readable summary.
+Run `legendaai <command> --help` for every option. `caption --json` prints a machine-readable
+summary.
 
 ### Presets
 
@@ -139,7 +143,7 @@ $ legendaai presets
  karaoke  9:16    fill       Two-line karaoke: words fill with color as they are spoken
  minimal  9:16    none       Clean sentence-case captions on a translucent box, no animation
  pop      9:16    word       One giant word at a time, bouncing in at the center of the screen
- shorts   9:16    color      Bold uppercase, one short line, active word in yellow with a pop
+ shorts   9:16    color      Bold uppercase, one short line, active word in yellow with a pop (Shorts/Reels/TikTok)
  youtube  16:9    color      Landscape 16:9: two balanced lines, subtle active-word highlight
 ```
 
@@ -147,6 +151,11 @@ Presets are small TOML files. Sizes are fractions of the video height, so a styl
 at 720p and at 4K. Copy a [built-in preset](src/legendaai/data/presets) as a starting point,
 edit it, and pass `-p my.toml`. You can also layer changes with `--style-file` or `-s key=value`.
 `legendaai presets --show shorts` prints the fully resolved settings as JSON.
+
+The built-in presets ask for Montserrat, Inter and Roboto, which are not bundled. If a font is
+not installed (and not in `--fonts-dir`), libass silently falls back to a system font; a wider
+one, such as DejaVu Sans on most Linux systems, can push long lines past the edges of a 9:16
+frame. Install the font, or lower `font_size` or `layout.max_chars`.
 
 ```toml
 [style]

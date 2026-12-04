@@ -28,6 +28,20 @@ def test_unknown_preset() -> None:
         load_preset("does-not-exist")
 
 
+def test_builtin_name_wins_over_same_named_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # A `shorts/` folder next to the clips used to crash every command (IsADirectoryError).
+    (tmp_path / "shorts").mkdir()
+    (tmp_path / "youtube").write_text("not a preset", "utf-8")
+    (tmp_path / "clips").mkdir()
+    monkeypatch.chdir(tmp_path)
+    assert load_preset("shorts").layout.max_words == 4
+    assert load_preset("youtube").aspect == "16:9"
+    with pytest.raises(PresetError, match="unknown preset"):
+        load_preset("clips")
+
+
 def test_parse_overrides_infers_section() -> None:
     parsed = parse_overrides(["font_size=0.08", "layout.max_lines=2", "max_chars=20"])
     assert parsed == {
@@ -75,6 +89,7 @@ def test_preset_from_path(tmp_path: Path) -> None:
         ["font_size=big"],
         ["bold=maybe"],
         ["layout.max_lines=9"],
+        ["font=Arial, Bold"],  # would add a column to the comma-separated ASS style line
     ],
 )
 def test_invalid_values(overrides: list[str]) -> None:

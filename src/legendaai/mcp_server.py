@@ -14,6 +14,7 @@ from typing import Any, TypeVar
 
 import anyio.to_thread
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from legendaai import __version__
@@ -61,14 +62,18 @@ async def _in_thread(func: Callable[[], T]) -> T:
 
 
 def _wrap_errors(func: Callable[[], T]) -> Callable[[], T]:
-    """Re-raise library errors as ValueError so the client sees a clean message."""
+    """Re-raise library errors as ToolError so the client sees a clean message.
+
+    The SDK only forwards the text of ``ToolError``; any other exception counts as a
+    crash and reaches the client as a bare "Error executing tool <name>".
+    """
 
     @functools.wraps(func)
     def inner() -> T:
         try:
             return func()
         except LegendaError as exc:
-            raise ValueError(str(exc)) from exc
+            raise ToolError(str(exc)) from exc
 
     return inner
 

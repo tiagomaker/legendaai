@@ -41,7 +41,9 @@ RTX 4070 Ti SUPER com o modelo `large-v3-turbo`. O script
 
 ## Instalação
 
-Requisitos: **Python 3.10+** e **ffmpeg** com libass (o do gerenciador de pacotes serve).
+Requisitos: **Python 3.10+** e **ffmpeg** com libass (o do gerenciador de pacotes serve; no
+macOS use `brew install ffmpeg-full`, porque o `ffmpeg` padrão do Homebrew vem sem libass, e
+ponha-o no `PATH` com `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"`).
 
 ```bash
 pipx install "git+https://github.com/tiagomaker/legendaai"

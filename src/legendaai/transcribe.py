@@ -94,7 +94,11 @@ def _run(
     }
     if options.hotwords:
         kwargs["hotwords"] = " ".join(options.hotwords)
-    segments, info = model.transcribe(str(path), **kwargs)
+    try:
+        segments, info = model.transcribe(str(path), **kwargs)  # decodes the audio up front
+    except IndexError as exc:
+        # PyAV raises a bare IndexError when asked to decode the audio of a file without any.
+        raise InputError(f"{path.name} has no audio stream to transcribe") from exc
     total = float(getattr(info, "duration", 0) or 0)
     words: list[Word] = []
     for seg in segments:  # generator: decoding happens while iterating
@@ -127,7 +131,8 @@ def transcribe(
     device, compute, model_name = resolve_device(options)
     try:
         return _run(path, options, device, compute, model_name, on_progress)
-    except (RuntimeError, OSError) as exc:
+    except (RuntimeError, OSError, ValueError) as exc:
+        # ValueError: unknown model name or language code, or a file that is not media.
         if device == "cuda" and options.device == "auto" and _is_cuda_runtime_error(exc):
             log.warning("CUDA failed (%s); falling back to CPU", exc)
             cpu = replace(options, device="cpu", compute_type=None)

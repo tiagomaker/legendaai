@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from legendaai import __version__
@@ -80,3 +81,29 @@ def test_render_errors_are_friendly(tmp_path: Path, transcript: Transcript) -> N
     )
     assert result.exit_code == 1
     assert "bogus" in result.output
+
+
+def test_brackets_in_paths_are_not_rich_markup(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, transcript: Transcript
+) -> None:
+    # yt-dlp names files "Title [id].mp4"; rich used to swallow the "[id]" part.
+    monkeypatch.chdir(tmp_path)
+    transcript.save(Path("words.json"))
+    result = runner.invoke(app, ["render", "words.json", "-o", "out [final].srt"])
+    assert result.exit_code == 0, result.output
+    assert "out [final].srt" in result.output
+    result = runner.invoke(app, ["render", "nope [draft].json", "-o", "x.srt"])
+    assert result.exit_code == 1
+    assert "File not found: nope [draft].json" in result.output
+    # "[/...]" looked like a closing tag and crashed with MarkupError
+    result = runner.invoke(app, ["render", "a[/b].json", "-o", "x.srt"])
+    assert result.exit_code == 1
+    assert "File not found" in result.output
+
+
+def test_render_rejects_a_video_as_words_json(tmp_path: Path) -> None:
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"\x00\x00\x00\x18ftypmp42\xde\xad\xbe\xef")
+    result = runner.invoke(app, ["render", str(video), "-o", str(tmp_path / "x.srt")])
+    assert result.exit_code == 1
+    assert "error" in result.output and "words.json" in result.output

@@ -107,6 +107,11 @@ class Transcript:
             raise InputError(f"File not found: {path}") from exc
         except json.JSONDecodeError as exc:
             raise InputError(f"{path} is not valid JSON: {exc}") from exc
+        except UnicodeDecodeError as exc:
+            raise InputError(
+                f"{path} is not a words.json file (it is not UTF-8 text); "
+                "create one with `legendaai transcribe`"
+            ) from exc
         if not isinstance(data, dict):
             raise InputError(f"{path}: expected a JSON object")
         return cls.from_dict(data)

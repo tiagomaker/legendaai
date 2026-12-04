@@ -169,6 +169,16 @@ def test_build_burn_command_webm_and_reencode(tmp_path: Path) -> None:
     assert mkv[mkv.index("-c:a") + 1] == "aac"
 
 
+def test_build_burn_command_pads_odd_sizes_for_x264() -> None:
+    odd = _info(width=641, height=361)
+    cmd = build_burn_command("ffmpeg", Path("in.mp4"), Path("out.mp4"), ass_name="c.ass", info=odd)
+    assert cmd[cmd.index("-vf") + 1] == "subtitles=filename=c.ass,pad=ceil(iw/2)*2:ceil(ih/2)*2"
+    webm = build_burn_command(
+        "ffmpeg", Path("in.mp4"), Path("out.webm"), ass_name="c.ass", info=odd
+    )
+    assert webm[webm.index("-vf") + 1] == "subtitles=filename=c.ass"  # VP9 takes odd sizes
+
+
 def test_probe_missing_file(tmp_path: Path) -> None:
     with pytest.raises(InputError):
         probe(tmp_path / "nope.mp4")
@@ -228,3 +238,32 @@ def test_burn_real_video_with_hostile_path(tmp_path: Path) -> None:
     assert result.has_video and result.has_audio
     assert result.size == (180, 320)
     assert seen and seen[-1] == pytest.approx(1.0)
+
+
+@needs_libass
+def test_burn_real_video_with_odd_size(tmp_path: Path) -> None:
+    source = tmp_path / "odd.mkv"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=s=181x321:d=1:r=15",  # RGB source: keeps the odd size
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv444p",
+            str(source),
+        ],
+        check=True,
+    )
+    info = probe(source)
+    assert info.size == (181, 321)
+    cue = Cue(lines=((Word("oi", 0.1, 0.5),),), start=0.1, end=0.9)
+    ass = render_ass([cue], resolve_preset("shorts"), size=info.size)
+    out = burn_subtitles(source, ass, tmp_path / "out.mp4", info=info)
+    assert probe(out).size == (182, 322)

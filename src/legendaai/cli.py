@@ -13,6 +13,7 @@ from typing import Annotated, Optional
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.progress import BarColumn, Progress, TaskID, TextColumn, TimeElapsedColumn
 from rich.table import Table
 
@@ -117,7 +118,8 @@ def _errors() -> Iterator[None]:
     try:
         yield
     except LegendaError as exc:
-        console.print(f"[bold red]error:[/] {exc}", highlight=False)
+        # escape(): paths and ffmpeg logs are full of [brackets], which rich reads as markup
+        console.print(f"[bold red]error:[/] {escape(str(exc))}", highlight=False)
         raise typer.Exit(1) from None
     except KeyboardInterrupt:
         console.print("[yellow]interrupted[/]")
@@ -178,7 +180,7 @@ def _parse_size(value: str | None) -> tuple[int, int] | None:
 
 def _report(outputs: list[Path] | tuple[Path, ...]) -> None:
     for path in outputs:
-        console.print(f"[green]✓[/] {path}", highlight=False)
+        console.print(f"[green]✓[/] {escape(str(path))}", highlight=False, soft_wrap=True)
 
 
 # ---------------------------------------------------------------------------

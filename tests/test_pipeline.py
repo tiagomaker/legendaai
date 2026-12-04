@@ -74,6 +74,41 @@ def test_write_outputs_video_requires_source(tmp_path: Path, transcript: Transcr
         write_outputs(transcript, [tmp_path / "x.mp4"], options)
 
 
+def test_write_outputs_sizes_ass_from_video(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, transcript: Transcript
+) -> None:
+    # `render --video clip.mp4 -o out.ass` (no burn) must still size the .ass to the video.
+    video = tmp_path / "wide.mp4"
+    monkeypatch.setattr(
+        "legendaai.pipeline.probe", lambda path: MediaInfo(path, 640, 360, 6.0, True, True)
+    )
+    options = CaptionOptions(preset=resolve_preset("shorts"))
+    out = tmp_path / "out.ass"
+    write_outputs(transcript, [out], options, video=video)
+    text = out.read_text("utf-8")
+    assert "PlayResX: 640" in text and "PlayResY: 360" in text
+    # an explicit size still wins
+    write_outputs(transcript, [out], options, video=video, size=(720, 1280))
+    assert "PlayResX: 720" in out.read_text("utf-8")
+
+
+def test_caption_rejects_video_output_for_audio_before_transcribing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    source = tmp_path / "talk.m4a"
+    source.write_bytes(b"\x00")
+    monkeypatch.setattr(
+        "legendaai.pipeline.probe", lambda path: MediaInfo(path, None, None, 3.0, False, True)
+    )
+
+    def no_transcribe(*args: object, **kwargs: object) -> Transcript:
+        raise AssertionError("transcribed before validating the outputs")
+
+    monkeypatch.setattr("legendaai.pipeline.transcribe", no_transcribe)
+    with pytest.raises(InputError, match="no video stream"):
+        caption(source, [tmp_path / "out.mp4"])
+
+
 def test_render_subtitles_unknown_kind() -> None:
     with pytest.raises(InputError):
         render_subtitles("json", [], resolve_preset("shorts"))

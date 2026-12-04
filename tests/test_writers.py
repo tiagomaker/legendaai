@@ -126,6 +126,24 @@ def test_word_mode_shows_only_active_word() -> None:
     assert "MUNDO" not in events[0] and "MUNDO" in events[1]
 
 
+def test_word_mode_keeps_zero_length_words() -> None:
+    # Whisper sometimes returns words with start == end; they must not vanish.
+    words = (
+        Word("It", 1.0, 1.0),
+        Word("was", 1.0, 1.3),
+        Word("hot", 1.3, 1.6),
+        Word("today", 1.6, 1.6),
+    )
+    preset = resolve_preset("pop")
+    events = dialogues(render_ass([Cue(lines=(words,), start=1.0, end=1.6)], preset))
+    shown = [re.sub(r"\{[^}]*\}", "", e.split(",", 9)[9]) for e in events]
+    assert shown == ["IT WAS", "HOT TODAY"]
+    assert [e.split(",")[1:3] for e in events] == [
+        ["0:00:01.00", "0:00:01.30"],
+        ["0:00:01.30", "0:00:01.60"],
+    ]
+
+
 def test_none_mode_and_multiline() -> None:
     preset = resolve_preset("shorts", overrides=["highlight=none", "casing=none"])
     cue = Cue(lines=((A,), (B,)), start=0.0, end=1.0)

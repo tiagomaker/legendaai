@@ -117,12 +117,14 @@ def write_outputs(
 ) -> tuple[list[Cue], list[Path]]:
     """Write every requested output for an already-cleaned transcript."""
     kinds = [(path, output_kind(path)) for path in outputs]
-    if any(kind == "video" for _, kind in kinds):
-        if video is None:
-            raise InputError("Burning captions needs the source video (use --video)")
-        info = info or probe(video)
-        if not info.has_video:
-            raise InputError(f"{video.name} has no video stream; choose .srt/.vtt/.ass instead")
+    burn = any(kind == "video" for _, kind in kinds)
+    if burn and video is None:
+        raise InputError("Burning captions needs the source video (use --video)")
+    # The video is also what sizes a standalone .ass, so probe it for that too.
+    if video is not None and info is None and (burn or any(kind == "ass" for _, kind in kinds)):
+        info = probe(video)
+    if burn and video is not None and info is not None and not info.has_video:
+        raise InputError(f"{video.name} has no video stream; choose .srt/.vtt/.ass instead")
     if size is None and info is not None:
         size = info.size
     cues = build_cues(transcript, options.preset)
@@ -171,9 +173,11 @@ def caption(
     info = probe(source)
     targets = [Path(p) for p in outputs] or [default_output(source, info)]
     for target in targets:
-        output_kind(target)  # validate before the (slow) transcription
+        kind = output_kind(target)  # validate before the (slow) transcription
         if target.resolve() == source.resolve():
             raise InputError(f"Refusing to overwrite the input file {source.name}")
+        if kind == "video" and not info.has_video:
+            raise InputError(f"{source.name} has no video stream; choose .srt/.vtt/.ass instead")
 
     t_opts = options.transcribe
     if options.glossary is not None and options.glossary.terms and not t_opts.hotwords:
