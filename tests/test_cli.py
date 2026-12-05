@@ -4,10 +4,12 @@ import json
 from pathlib import Path
 
 import pytest
+import typer
 from typer.testing import CliRunner
 
 from legendaai import __version__
-from legendaai.cli import app
+from legendaai.cli import _errors, app
+from legendaai.errors import InputError
 from legendaai.models import Transcript
 
 runner = CliRunner()
@@ -107,3 +109,18 @@ def test_render_rejects_a_video_as_words_json(tmp_path: Path) -> None:
     result = runner.invoke(app, ["render", str(video), "-o", str(tmp_path / "x.srt")])
     assert result.exit_code == 1
     assert "error" in result.output and "words.json" in result.output
+
+
+def test_render_rejects_a_folder_as_words_json(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["render", str(tmp_path), "-o", str(tmp_path / "x.srt")])
+    assert result.exit_code == 1
+    assert "error: Cannot read" in result.output
+
+
+def test_error_text_is_printed_as_it_is(capsys: pytest.CaptureFixture[str]) -> None:
+    # A trailing backslash came out doubled, and a long message was cut at 80 columns.
+    long = "File not found: " + "a folder with a long name/" * 5 + "words.json"
+    for message in ("File not found: clips\\", long):
+        with pytest.raises(typer.Exit), _errors():
+            raise InputError(message)
+        assert capsys.readouterr().err == f"error: {message}\n"

@@ -191,7 +191,8 @@ def _cue_events(cue: Cue, style: Style) -> list[str]:
         fade = _fade(style, n == 0, n == len(live) - 1)
         if style.highlight == "word":
             # Whisper emits zero-length words now and then; with no time slot of their
-            # own they ride along with the next word instead of vanishing.
+            # own they ride along with the next word (at the end of a cue, with the
+            # previous one) instead of vanishing.
             first = live[n - 1] + 1 if n else 0
             last = i if n < len(live) - 1 else len(words) - 1
             label = " ".join(shown[first : last + 1])

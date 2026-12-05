@@ -141,6 +141,6 @@ def transcribe(
                 model_name = options.model
             try:
                 return _run(path, cpu, "cpu", compute, model_name, on_progress)
-            except (RuntimeError, OSError) as cpu_exc:
+            except (RuntimeError, OSError, ValueError) as cpu_exc:
                 raise TranscriptionError(f"Transcription failed: {cpu_exc}") from cpu_exc
         raise TranscriptionError(f"Transcription failed: {exc}") from exc

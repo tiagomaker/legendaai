@@ -18,13 +18,15 @@ All notable changes to this project are documented here. The format follows
   `youtube/`…) no longer hijacks the preset name and crashes every command.
 - Paths and error messages containing square brackets (`Title [id].mp4`, ffmpeg logs) are
   printed verbatim instead of being read as rich markup, which dropped the bracketed part or
-  crashed. Reported output paths are no longer hard-wrapped.
+  crashed. Error messages and reported output paths are no longer hard-wrapped at 80 columns.
 - Burning into `.mp4`/`.mov`/`.mkv` works for videos with an odd width or height (x264
   refused them); the frame is padded by one pixel.
 - Clear errors instead of tracebacks for a file without an audio stream, an invalid
-  `--language` or `--model`, and `render` pointed at a file that is not a words JSON.
+  `--language` or `--model` (also when the GPU fails and the CPU retry hits it), and `render`
+  pointed at a folder or at a file that is not a words JSON.
 - `pop` preset (`highlight = "word"`): zero-length words, which Whisper emits in fast speech,
-  are shown together with the next word instead of being dropped.
+  are shown together with the next word (at the end of a line, with the previous one) instead
+  of being dropped.
 - `caption` rejects a video output for an audio-only input before transcribing, not after.
 - `style.font` with a comma is rejected; it corrupted the `.ass` style line.
 

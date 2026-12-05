@@ -137,15 +137,15 @@ summary.
 
 ### Presets
 
-```console
-$ legendaai presets
- name     aspect  highlight  description
- karaoke  9:16    fill       Two-line karaoke: words fill with color as they are spoken
- minimal  9:16    none       Clean sentence-case captions on a translucent box, no animation
- pop      9:16    word       One giant word at a time, bouncing in at the center of the screen
- shorts   9:16    color      Bold uppercase, one short line, active word in yellow with a pop (Shorts/Reels/TikTok)
- youtube  16:9    color      Landscape 16:9: two balanced lines, subtle active-word highlight
-```
+| Name | Aspect | Highlight | Description |
+| --- | --- | --- | --- |
+| `shorts` | 9:16 | color | Bold uppercase, one short line, active word in yellow with a pop (the default) |
+| `karaoke` | 9:16 | fill | Two lines; words fill with color as they are spoken |
+| `pop` | 9:16 | word | One giant word at a time, bouncing in at the center of the screen |
+| `minimal` | 9:16 | none | Clean sentence-case captions on a translucent box, no animation |
+| `youtube` | 16:9 | color | Landscape, two balanced lines, subtle active-word highlight |
+
+`legendaai presets` prints this list in the terminal.
 
 Presets are small TOML files. Sizes are fractions of the video height, so a style looks the same
 at 720p and at 4K. Copy a [built-in preset](src/legendaai/data/presets) as a starting point,

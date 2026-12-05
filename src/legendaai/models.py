@@ -112,6 +112,8 @@ class Transcript:
                 f"{path} is not a words.json file (it is not UTF-8 text); "
                 "create one with `legendaai transcribe`"
             ) from exc
+        except OSError as exc:  # a folder, or a file that cannot be read
+            raise InputError(f"Cannot read {path}: {exc.strerror or exc}") from exc
         if not isinstance(data, dict):
             raise InputError(f"{path}: expected a JSON object")
         return cls.from_dict(data)
