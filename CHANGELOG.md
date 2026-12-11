@@ -29,6 +29,8 @@ All notable changes to this project are documented here. The format follows
   of being dropped.
 - `caption` rejects a video output for an audio-only input before transcribing, not after.
 - `style.font` with a comma is rejected; it corrupted the `.ass` style line.
+- A words JSON whose `duration` is not a number gets a clear "Invalid words JSON" error
+  instead of a traceback.
 
 ## [0.1.0] - 2026-12-01
 
