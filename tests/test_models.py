@@ -60,6 +60,9 @@ def test_load_errors(tmp_path: Path) -> None:
     bad.write_text("{oops", "utf-8")
     with pytest.raises(InputError):
         Transcript.load(bad)
+    bad.write_text('{"words":[],"duration":"abc"}', "utf-8")
+    with pytest.raises(InputError, match="duration must be numeric"):
+        Transcript.load(bad)
     arr = tmp_path / "arr.json"
     arr.write_text("[]", "utf-8")
     with pytest.raises(InputError):

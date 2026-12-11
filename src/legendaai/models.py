@@ -87,11 +87,14 @@ class Transcript:
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise InputError(f"Invalid words JSON: {exc}") from exc
-        duration = data.get("duration")
+        try:
+            duration = float(data["duration"]) if data.get("duration") is not None else None
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise InputError("Invalid words JSON: duration must be numeric") from exc
         return cls(
             words=words,
             language=data.get("language"),
-            duration=float(duration) if duration is not None else None,
+            duration=duration,
             source=data.get("source"),
         )
 
