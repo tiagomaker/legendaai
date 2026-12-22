@@ -105,18 +105,30 @@ def render_subtitles(
     raise InputError(f"{kind!r} is not a subtitle format")
 
 
+def refuse_overwrite(outputs: Sequence[Path], *inputs: Path | None) -> None:
+    """Raise if an output is one of the files being read (also through a link)."""
+    for source in inputs:
+        if source is None or not source.exists():
+            continue
+        if any(path.exists() and path.samefile(source) for path in outputs):
+            raise InputError(f"Refusing to overwrite the input file {source.name}")
+
+
 def write_outputs(
     transcript: Transcript,
     outputs: Sequence[Path],
     options: CaptionOptions,
     *,
+    words: Path | None = None,
     video: Path | None = None,
     info: MediaInfo | None = None,
     size: tuple[int, int] | None = None,
     on_stage: StageCallback | None = None,
 ) -> tuple[list[Cue], list[Path]]:
-    """Write every requested output for an already-cleaned transcript."""
+    """Write every requested output for an already-cleaned transcript. ``words`` is the file
+    the transcript was read from, if any: like ``video``, it is never written to."""
     kinds = [(path, output_kind(path)) for path in outputs]
+    refuse_overwrite(outputs, words, video)
     burn = any(kind == "video" for _, kind in kinds)
     if burn and video is None:
         raise InputError("Burning captions needs the source video (use --video)")
@@ -172,10 +184,9 @@ def caption(
         raise InputError(f"File not found: {source}")
     info = probe(source)
     targets = [Path(p) for p in outputs] or [default_output(source, info)]
+    refuse_overwrite(targets, source)
     for target in targets:
         kind = output_kind(target)  # validate before the (slow) transcription
-        if target.resolve() == source.resolve():
-            raise InputError(f"Refusing to overwrite the input file {source.name}")
         if kind == "video" and not info.has_video:
             raise InputError(f"{source.name} has no video stream; choose .srt/.vtt/.ass instead")
 

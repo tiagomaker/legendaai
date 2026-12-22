@@ -20,7 +20,13 @@ from rich.text import Text
 from legendaai import __version__
 from legendaai.errors import InputError, LegendaError
 from legendaai.models import Transcript
-from legendaai.pipeline import CaptionOptions, caption, clean_transcript, write_outputs
+from legendaai.pipeline import (
+    CaptionOptions,
+    caption,
+    clean_transcript,
+    refuse_overwrite,
+    write_outputs,
+)
 from legendaai.postprocess import Censor, Glossary
 from legendaai.presets import list_presets, load_preset, resolve_preset
 from legendaai.transcribe import TranscribeOptions, transcribe
@@ -272,6 +278,7 @@ def transcribe_cmd(
         if not source.is_file():
             raise InputError(f"File not found: {source}")
         target = output or source.with_name(f"{source.stem}.words.json")
+        refuse_overwrite([target], source)
         with _progress() as on_stage:
             transcript = transcribe(
                 source,
@@ -331,6 +338,7 @@ def render_cmd(
                 cleaned,
                 output,
                 options,
+                words=words,
                 video=video,
                 size=_parse_size(size),
                 on_stage=on_stage,

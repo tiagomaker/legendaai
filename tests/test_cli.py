@@ -68,6 +68,40 @@ def test_render_words_json(tmp_path: Path, transcript: Transcript) -> None:
     assert "PlayResX: 1920" in ass.read_text("utf-8")
 
 
+def test_render_does_not_overwrite_what_it_reads(tmp_path: Path, transcript: Transcript) -> None:
+    words, video = tmp_path / "words.json", tmp_path / "clip.mp4"
+    transcript.save(words)
+    video.write_bytes(b"video")
+    before = words.read_bytes()
+    for args in (
+        ["-o", str(words), "--censor"],
+        ["-o", str(tmp_path / "x.srt"), "-o", str(tmp_path / "sub" / ".." / "words.json")],
+        ["-o", str(video), "--video", str(video)],
+    ):
+        (tmp_path / "sub").mkdir(exist_ok=True)
+        result = runner.invoke(app, ["render", str(words), *args])
+        assert result.exit_code == 1, args
+        assert "Refusing to overwrite the input file" in result.output
+    assert words.read_bytes() == before
+    assert video.read_bytes() == b"video"
+    assert not (tmp_path / "x.srt").exists()
+
+
+def test_transcribe_does_not_overwrite_its_input(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, transcript: Transcript
+) -> None:
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"video")
+    monkeypatch.setattr("legendaai.cli.transcribe", lambda *a, **k: transcript)
+    result = runner.invoke(app, ["transcribe", str(video), "-o", str(video)])
+    assert result.exit_code == 1
+    assert "Refusing to overwrite the input file clip.mp4" in result.output
+    assert video.read_bytes() == b"video"
+    result = runner.invoke(app, ["transcribe", str(video)])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "clip.words.json").exists()
+
+
 def test_render_errors_are_friendly(tmp_path: Path, transcript: Transcript) -> None:
     words = tmp_path / "words.json"
     transcript.save(words)

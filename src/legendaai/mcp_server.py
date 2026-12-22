@@ -20,7 +20,13 @@ from mcp.types import ToolAnnotations
 from legendaai import __version__
 from legendaai.errors import LegendaError
 from legendaai.models import Transcript
-from legendaai.pipeline import CaptionOptions, caption, clean_transcript, write_outputs
+from legendaai.pipeline import (
+    CaptionOptions,
+    caption,
+    clean_transcript,
+    refuse_overwrite,
+    write_outputs,
+)
 from legendaai.postprocess import Censor, Glossary
 from legendaai.presets import list_presets, resolve_preset
 from legendaai.transcribe import TranscribeOptions, transcribe
@@ -139,10 +145,11 @@ async def transcribe_tool(
 
     def work() -> dict[str, Any]:
         source = _path(input_path)
-        transcript = transcribe(source, TranscribeOptions(model=model, language=language))
         target = (
             _path(output_path) if output_path else source.with_name(f"{source.stem}.words.json")
         )
+        refuse_overwrite([target], source)
+        transcript = transcribe(source, TranscribeOptions(model=model, language=language))
         transcript.save(target)
         return {
             "output": str(target),
@@ -182,13 +189,13 @@ async def render_tool(
             glossary=Glossary.load(_path(glossary_path)) if glossary_path else None,
             censor=_censor(censor),
         )
-        transcript = clean_transcript(
-            Transcript.load(_path(words_path)), options.glossary, options.censor
-        )
+        words = _path(words_path)
+        transcript = clean_transcript(Transcript.load(words), options.glossary, options.censor)
         cues, written = write_outputs(
             transcript,
             [_path(p) for p in outputs],
             options,
+            words=words,
             video=_path(video_path) if video_path else None,
         )
         return {"outputs": [str(p) for p in written], "cues": len(cues)}

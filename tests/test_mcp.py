@@ -34,6 +34,28 @@ def test_render_tool(tmp_path: Path, transcript: Transcript) -> None:
     assert out.is_file()
 
 
+def test_tools_do_not_overwrite_what_they_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, transcript: Transcript
+) -> None:
+    words, video = tmp_path / "words.json", tmp_path / "clip.mp4"
+    transcript.save(words)
+    video.write_bytes(b"video")
+    before = words.read_bytes()
+    monkeypatch.setattr(mcp_server, "transcribe", lambda *a, **k: transcript)
+
+    async def render() -> object:
+        return await mcp_server.render_tool(str(words), [str(words)], censor=True)
+
+    async def transcribe() -> object:
+        return await mcp_server.transcribe_tool(str(video), str(video))
+
+    for call in (render, transcribe):
+        with pytest.raises(Exception, match="Refusing to overwrite the input file"):
+            anyio.run(call)
+    assert words.read_bytes() == before
+    assert video.read_bytes() == b"video"
+
+
 def test_render_tool_reports_clean_errors(tmp_path: Path) -> None:
     # Through the server, as a client would call it: only ToolError text reaches the
     # client, anything else is reported as a bare "Error executing tool render".

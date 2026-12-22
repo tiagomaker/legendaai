@@ -13,6 +13,7 @@ from legendaai.pipeline import (
     clean_transcript,
     default_output,
     output_kind,
+    refuse_overwrite,
     render_subtitles,
     write_outputs,
 )
@@ -117,3 +118,12 @@ def test_render_subtitles_unknown_kind() -> None:
 def test_caption_missing_input(tmp_path: Path) -> None:
     with pytest.raises(InputError, match="not found"):
         caption(tmp_path / "missing.mp4")
+
+
+def test_refuse_overwrite_sees_through_links(tmp_path: Path) -> None:
+    words, link = tmp_path / "words.json", tmp_path / "link.json"
+    words.write_text("{}", encoding="utf-8")
+    link.hardlink_to(words)
+    with pytest.raises(InputError, match=r"input file words\.json"):
+        refuse_overwrite([tmp_path / "new.srt", link], None, words)
+    refuse_overwrite([tmp_path / "new.srt"], None, words, tmp_path / "missing.mp4")

@@ -36,6 +36,10 @@ All notable changes to this project are documented here. The format follows
   correctly. The first glossary or censor entry was silently ignored, and the other files were
   rejected as invalid. Glossaries, lists, presets and style files in another encoding get an
   error that says to save them as UTF-8 instead of a traceback.
+- `render` and `transcribe` refuse to write over a file they read, as `caption` already did, in
+  the command line and in the MCP tools. `render words.json -o words.json --censor` replaced the
+  transcript with the masked one, and `transcribe clip.mp4 -o clip.mp4` replaced the video with
+  JSON.
 
 ## [0.1.0] - 2026-12-01
 
