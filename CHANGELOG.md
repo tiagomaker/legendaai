@@ -31,6 +31,11 @@ All notable changes to this project are documented here. The format follows
 - `style.font` with a comma is rejected; it corrupted the `.ass` style line.
 - A words JSON whose `duration` is not a number gets a clear "Invalid words JSON" error
   instead of a traceback.
+- Glossaries, censor lists, presets, style files and words JSON saved as "UTF-8 with BOM" (an
+  option in Notepad, and what `-Encoding utf8` writes in Windows PowerShell) are read
+  correctly. The first glossary or censor entry was silently ignored, and the other files were
+  rejected as invalid. Glossaries, lists, presets and style files in another encoding get an
+  error that says to save them as UTF-8 instead of a traceback.
 
 ## [0.1.0] - 2026-12-01
 

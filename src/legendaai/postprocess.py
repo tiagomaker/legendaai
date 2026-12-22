@@ -20,6 +20,7 @@ from pathlib import Path
 
 from legendaai.errors import InputError
 from legendaai.models import Word
+from legendaai.textfile import read_text_file
 
 if sys.version_info >= (3, 11):
     import tomllib
@@ -89,7 +90,7 @@ class Glossary:
     def load(cls, path: Path) -> Glossary:
         """Load a ``.toml`` (``[replace]`` table) or a plain-text ``wrong => right`` file."""
         try:
-            raw = path.read_text("utf-8")
+            raw = read_text_file(path)
         except FileNotFoundError as exc:
             raise InputError(f"Glossary not found: {path}") from exc
         if path.suffix.lower() == ".toml":
@@ -181,7 +182,7 @@ class Censor:
     @classmethod
     def from_file(cls, path: Path, include_builtin: bool = True) -> Censor:
         try:
-            lines = path.read_text("utf-8").splitlines()
+            lines = read_text_file(path).splitlines()
         except FileNotFoundError as exc:
             raise InputError(f"Censor list not found: {path}") from exc
         extra = [ln for ln in lines if ln.strip() and not ln.startswith("#")]

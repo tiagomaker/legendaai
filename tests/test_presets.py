@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from legendaai.errors import PresetError
+from legendaai.errors import LegendaError, PresetError
 from legendaai.presets import (
     Style,
     builtin_names,
@@ -105,6 +105,18 @@ def test_unknown_keys_in_file(tmp_path: Path) -> None:
     path.write_text("colour = 1\n", "utf-8")
     with pytest.raises(PresetError, match="colour"):
         load_preset(path)
+
+
+def test_preset_files_saved_by_windows_editors(tmp_path: Path) -> None:
+    path = tmp_path / "brand.toml"
+    path.write_text("[style]\nfont_size = 0.1\n", "utf-8-sig")
+    assert load_preset(path).style.font_size == pytest.approx(0.1)
+    assert resolve_preset("shorts", style_file=path).style.font_size == pytest.approx(0.1)
+    path.write_text("[style]\nfont_size = 0.1\n", "utf-16")
+    with pytest.raises(LegendaError, match="save it as UTF-8"):
+        load_preset(path)
+    with pytest.raises(LegendaError, match="save it as UTF-8"):
+        resolve_preset("shorts", style_file=path)
 
 
 def test_style_accepts_rgba() -> None:

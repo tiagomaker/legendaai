@@ -17,6 +17,7 @@ from typing import Any
 
 from legendaai.errors import PresetError
 from legendaai.segment import Layout
+from legendaai.textfile import read_text_file
 
 if sys.version_info >= (3, 11):
     import tomllib
@@ -202,7 +203,7 @@ def load_preset(name_or_path: str | Path) -> Preset:
     # directory (a `shorts/` or `youtube/` folder is common next to the clips).
     if path.suffix.lower() == ".toml" or (name not in builtin_names() and path.is_file()):
         try:
-            text = path.read_text("utf-8")
+            text = read_text_file(path)
         except FileNotFoundError as exc:
             raise PresetError(f"preset file not found: {path}") from exc
         return merge(Preset(name=path.stem), _parse_toml(text, str(path)))
@@ -221,7 +222,7 @@ def list_presets() -> list[Preset]:
 
 def apply_style_file(preset: Preset, path: Path) -> Preset:
     try:
-        text = path.read_text("utf-8")
+        text = read_text_file(path)
     except FileNotFoundError as exc:
         raise PresetError(f"style file not found: {path}") from exc
     return merge(preset, _parse_toml(text, str(path)))

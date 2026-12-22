@@ -53,6 +53,12 @@ def test_from_dict_rejects_bad_data(payload: dict[str, object]) -> None:
         Transcript.from_dict(payload)
 
 
+def test_load_accepts_a_utf8_bom(tmp_path: Path) -> None:
+    path = tmp_path / "clip.words.json"  # hand-edited, then saved as "UTF-8 with BOM"
+    path.write_text('{"words": [{"text": "oi", "start": 0, "end": 1}]}', "utf-8-sig")
+    assert Transcript.load(path).text == "oi"
+
+
 def test_load_errors(tmp_path: Path) -> None:
     with pytest.raises(InputError, match="not found"):
         Transcript.load(tmp_path / "missing.json")

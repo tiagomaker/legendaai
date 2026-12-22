@@ -105,7 +105,7 @@ class Transcript:
     @classmethod
     def load(cls, path: Path) -> Transcript:
         try:
-            data = json.loads(path.read_text("utf-8"))
+            data = json.loads(path.read_text("utf-8-sig"))
         except FileNotFoundError as exc:
             raise InputError(f"File not found: {path}") from exc
         except json.JSONDecodeError as exc:

@@ -65,6 +65,23 @@ def test_glossary_load_formats(tmp_path: Path) -> None:
         Glossary.load(tmp_path / "missing.txt")
 
 
+def test_word_lists_saved_by_windows_editors(tmp_path: Path) -> None:
+    # Notepad and PowerShell can start a UTF-8 file with a BOM: it used to stick to the first
+    # entry, which then never matched.
+    path = tmp_path / "list.txt"
+    path.write_text("lara vel = Laravel\nuso = USO\n", "utf-8-sig")
+    out = Glossary.load(path).apply(evenly("uso lara vel"))
+    assert [w.text for w in out] == ["USO", "Laravel"]
+    path.write_text("banana\n", "utf-8-sig")
+    assert Censor.from_file(path, include_builtin=False).words == {"banana"}
+    for encoding in ("utf-16", "latin-1"):
+        path.write_text("sess\u00e3o = Sess\u00e3o\n", encoding)
+        with pytest.raises(InputError, match="save it as UTF-8"):
+            Glossary.load(path)
+        with pytest.raises(InputError, match="save it as UTF-8"):
+            Censor.from_file(path)
+
+
 def test_censor_masks_core_only() -> None:
     censor = Censor(frozenset({"porra"}))
     assert censor.mask_token("Porra!") == "P****!"
