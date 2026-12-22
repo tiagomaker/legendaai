@@ -62,7 +62,7 @@ pipx install "git+https://github.com/tiagomaker/legendaai"
 pipx install "legendaai[mcp] @ git+https://github.com/tiagomaker/legendaai"
 
 # or a wheel from the latest release
-pip install https://github.com/tiagomaker/legendaai/releases/download/v0.1.0/legendaai-0.1.0-py3-none-any.whl
+pip install https://github.com/tiagomaker/legendaai/releases/download/v0.1.1/legendaai-0.1.1-py3-none-any.whl
 ```
 
 <details>
